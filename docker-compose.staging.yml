@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  database:
+    image: postgres:15-alpine
+    container_name: staging-database
+    environment:
+      POSTGRES_USER: staging_user
+      POSTGRES_PASSWORD: staging_password
+      POSTGRES_DB: staging_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata-staging:/var/lib/postgresql/data
+    restart: always
+
+  backend:
+    build:
+      context: ./backend
+      target: builder
+    container_name: staging-backend
+    command: ./main
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+      - DB_HOST=database
+      - DB_PORT=5432
+      - DB_USER=staging_user
+      - DB_PASSWORD=staging_password
+      - DB_NAME=staging_db
+    depends_on:
+      - database
+    restart: always
+
+  frontend:
+    build:
+      context: ./frontend
+      target: production
+    container_name: staging-frontend
+    ports:
+      - "80:80"
+    restart: always
+    depends_on:
+      - backend
+
+volumes:
+  pgdata-staging:
